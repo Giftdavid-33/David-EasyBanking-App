@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>David EasyBanking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #E63946; /* Brand Red */
+            --primary-dark: #C1121F;
+            --primary-light: #FFECE8;
+            --bg: #F9FAFB;
+            --bg-card: #FFFFFF;
+            --text: #111827;
+            --text-secondary: #6B7280;
+            --border: #E5E7EB;
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --danger: #DC2626;
+            --info: #2563EB;
+            --accent: #8B5CF6;
+            --shadow: 0 4px 6px -1px rgba(230, 57, 70, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --shadow-lg: 0 10px 15px -3px rgba(230, 57, 70, 0.1);
+            --radius: 18px;
+            --radius-sm: 12px;
+        }
+
+        [data-theme="dark"] {
+            --bg: #0F172A;
+            --bg-card: #1E293B;
+            --text: #F1F5F9;
+            --text-secondary: #94A3B8;
+            --border: #334155;
+            --primary-light: rgba(230, 57, 70, 0.2);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; overflow: hidden; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 16px;
+        }
+        @media (max-width: 480px) { body { padding: 0; } }
+
+        /* App Shell */
+        #app {
+            width: 100%; max-width: 430px; height: 100%; max-height: 900px;
+            background: var(--bg); border-radius: 40px; overflow: hidden;
+            position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column;
+        }
+        @media (max-width: 480px) { #app { border-radius: 0; max-height: none; height: 100vh; } }
+
+        /* Status Bar */
+        .status-bar {
+            height: 44px; background: var(--primary);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 24px; color: white; font-size: 14px; font-weight: 600;
+            flex-shrink: 0;
+        }
+        .status-icons { display: flex; gap: 6px; align-items: center; }
+
+        /* Screens */
+        .screens-container { flex: 1; position: relative; overflow: hidden; }
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); display: none; flex-direction: column; overflow: hidden;
+        }
+        .screen.active { display: flex; animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        .screen.back { animation: slideBack 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0.8; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideBack { from { transform: translateX(-30%); opacity: 0.8; } to { transform: translateX(0); opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .screen.active, .screen.back { animation: none; } }
+
+        /* Auth Screens (Login/Register) */
+        .auth-screen {
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+            justify-content: center; align-items: center; padding: 40px 24px;
+        }
+        .auth-logo {
+            width: 80px; height: 80px; background: white; border-radius: 24px;
+            margin-bottom: 24px; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); animation: float 4s ease-in-out infinite;
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .auth-logo svg { width: 44px; height: 44px; color: var(--primary); }
+        .auth-title { color: white; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.5px; }
+        .auth-subtitle { color: rgba(255,255,255,0.8); font-size: 14px; margin-bottom: 40px; }
+        .auth-card {
+            width: 100%; max-width: 360px; background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px); border-radius: var(--radius);
+            padding: 28px; border: 1px solid rgba(255,255,255,0.15);
+        }
+        .auth-input {
+            width: 100%; padding: 16px; background: rgba(255,255,255,0.1);
+            border: 2px solid transparent; border-radius: var(--radius-sm);
+            color: white; font-size: 15px; font-family: inherit; margin-bottom: 16px;
+            transition: all 0.2s;
+        }
+        .auth-input::placeholder { color: rgba(255,255,255,0.5); }
+        .auth-input:focus { outline: none; background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.4); }
+        .auth-btn {
+            width: 100%; padding: 16px; background: white; color: var(--primary);
+            border: none; border-radius: var(--radius-sm); font-size: 15px;
+            font-weight: 700; font-family: inherit; cursor: pointer; margin-top: 8px;
+            transition: all 0.2s;
+        }
+        .auth-btn:active { transform: scale(0.98); }
+        .auth-switch { text-align: center; margin-top: 20px; color: rgba(255,255,255,0.7); font-size: 13px; }
+        .auth-switch span { color: white; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
+        /* Dashboard */
+        .dash-header {
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 16px 20px 120px; position: relative; flex-shrink: 0;
+        }
+        .dash-header::after {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+            height: 30px; background: var(--bg); border-radius: 24px 24px 0 0;
+        }
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .greeting-text { color: rgba(255,255,255,0.7); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .user-name { color: white; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; }
+        .header-icons { display: flex; gap: 10px; }
+        .icon-btn {
+            width: 42px; height: 42px; background: rgba(255,255,255,0.15);
+            border: none; border-radius: 12px; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; transition: all 0.2s; position: relative;
+        }
+        .icon-btn:hover { background: rgba(255,255,255,0.25); }
+        .icon-btn svg { width: 20px; height: 20px; color: white; }
+        .badge { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; background: #FFD60A; border-radius: 50%; border: 2px solid var(--primary); }
+
+        /* Balance Card */
+        .balance-wrap { position: relative; z-index: 10; padding: 0 20px; margin-top: -100px; }
+        .balance-card {
+            background: linear-gradient(145deg, #1E293B 0%, #0F172A 100%);
+            border-radius: 20px; padding: 24px; color: white;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25); position: relative; overflow: hidden;
+        }
+        .balance-card::before {
+            content: ''; position: absolute; top: -50%; right: -30%;
+            width: 200px; height: 200px; background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+        }
+        .balance-label { font-size: 12px; color: rgba(255,255,255,0.6); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .balance-amount { font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; margin-bottom: 16px; letter-spacing: -1px; }
+        .balance-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+        .acc-info p { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: uppercase; }
+        .acc-info h4 { font-size: 14px; letter-spacing: 2px; font-weight: 600; }
+        .toggle-btn { background: none; border: none; cursor: pointer; padding: 4px; display: flex; }
+        .toggle-btn svg { width: 20px; height: 20px; color: rgba(255,255,255,0.6); }
+
+        /* Quick Actions */
+        .quick-actions { padding: 20px; }
+        .actions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .action-btn {
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            padding: 12px 4px; background: var(--bg-card); border: none;
+            border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;
+            box-shadow: var(--shadow);
+        }
+        .action-btn:active { transform: scale(0.95); }
+        .action-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        .action-icon svg { width: 22px; height: 22px; }
+        .action-btn span { font-size: 11px; font-weight: 500; color: var(--text); }
+
+        /* Colors */
+        .c-red { background: #FEE2E2; color: #DC2626; }
+        .c-blue { background: #DBEAFE; color: #2563EB; }
+        .c-green { background: #DCFCE7; color: #16A34A; }
+        .c-purple { background: #EDE9FE; color: #7C3AED; }
+        .c-orange { background: #FEF3C7; color: #D97706; }
+        .c-pink { background: #FCE7F3; color: #DB2777; }
+        .c-cyan { background: #CFFAFE; color: #0891B2; }
+        .c-gray { background: #F3F4F6; color: #6B7280; }
+
+        /* Transactions */
+        .tx-section { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0 20px; }
+        .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .section-head h3 { font-size: 16px; font-weight: 700; color: var(--text); }
+        .section-head a { font-size: 13px; color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer; }
+        .tx-list { flex: 1; overflow-y: auto; padding-bottom: 100px; display: flex; flex-direction: column; gap: 10px; }
+        .tx-item {
+            background: var(--bg-card); border-radius: var(--radius-sm); padding: 14px;
+            display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow);
+            cursor: pointer; transition: transform 0.2s;
+        }
+        .tx-item:hover { transform: translateX(4px); }
+        .tx-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .tx-icon svg { width: 20px; height: 20px; }
+        .tx-icon.in { background: var(--success-bg); color: var(--success); }
+        .tx-icon.out { background: var(--primary-light); color: var(--primary); }
+        .tx-info { flex: 1; min-width: 0; }
+        .tx-info h4 { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tx-info p { font-size: 12px; color: var(--text-secondary); }
+        .tx-amount { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; text-align: right; }
+        .tx-amount.in { color: var(--success); }
+        .tx-amount.out { color: var(--text); }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: var(--bg-card); padding: 12px 16px 28px;
+            display: flex; justify-content: space-around;
+            border-top: 1px solid var(--border); z-index: 100;
+        }
+        .nav-btn {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            background: none; border: none; cursor: pointer; padding: 8px;
+            border-radius: 12px; transition: all 0.2s;
+        }
+        .nav-btn.active { background: var(--primary-light); }
+        .nav-btn svg { width: 22px; height: 22px; color: var(--text-secondary); }
+        .nav-btn.active svg { color: var(--primary); }
+        .nav-btn span { font-size: 10px; font-weight: 600; color: var(--text-secondary); }
+        .nav-btn.active span { color: var(--primary); }
+        .nav-center-btn {
+            width: 52px; height: 52px; background: var(--primary);
+            border-radius: 50%; border: none; display: flex; align-items: center;
+            justify-content: center; margin-top: -26px;
+            box-shadow: 0 8px 20px rgba(230, 57, 70, 0.4); cursor: pointer; transition: all 0.2s;
+        }
+        .nav-center-btn:hover { transform: scale(1.1); }
+        .nav-center-btn svg { width: 24px; height: 24px; color: white; }
+
+        /* Form Screens */
+        .form-header {
+            background: var(--primary); padding: 16px 20px 24px;
+            display: flex; align-items: center; gap: 16px; flex-shrink: 0;
+        }
+        .back-btn {
+            width: 40px; height: 40px; background: rgba(255,255,255,0.15);
+            border: none; border-radius: 12px; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; transition: all 0.2s;
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.25); }
+        .back-btn svg { width: 22px; height: 22px; color: white; }
+        .form-header h1 { color: white; font-size: 18px; font-weight: 700; }
+        .form-body { flex: 1; padding: 24px 20px; overflow-y: auto; padding-bottom: 120px; }
+        .form-group { margin-bottom: 20px; }
+        .form-label {
+            display: block; font-size: 12px; font-weight: 600;
+            color: var(--text-secondary); margin-bottom: 8px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .form-input {
+            width: 100%; padding: 14px 16px; background: var(--bg-card);
+            border: 2px solid var(--border); border-radius: var(--radius-sm);
+            font-size: 15px; font-family: inherit; color: var(--text); transition: all 0.2s;
+        }
+        .form-input:focus { outline: none; border-color: var(--primary); }
+        .amount-wrap { position: relative; }
+        .amount-wrap span {
+            position: absolute; left: 16px; top: 50%;
+            transform: translateY(-50%); font-size: 18px;
+            font-weight: 700; color: var(--text-secondary);
+        }
+        .amount-input { padding-left: 36px; font-size: 20px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+        .quick-amounts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+        .q-amt-btn {
+            padding: 8px 16px; background: var(--primary-light); border: none;
+            border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--primary);
+            cursor: pointer; transition: all 0.2s;
+        }
+        .q-amt-btn:hover { background: var(--primary); color: white; }
+        .submit-btn {
+            position: absolute; bottom: 40px; left: 20px; right: 20px;
+            padding: 16px; background: var(--primary); color: white;
+            border: none; border-radius: var(--radius-sm); font-size: 15px;
+            font-weight: 700; font-family: inherit; cursor: pointer;
+            box-shadow: 0 8px 24px rgba(230, 57, 70, 0.3); transition: all 0.2s;
+        }
+        .submit-btn:active { transform: scale(0.98); }
+        .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Service Grid */
+        .service-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+        .service-item {
+            background: var(--bg-card); border: none; border-radius: var(--radius-sm);
+            padding: 16px 8px; display: flex; flex-direction: column;
+            align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s;
+            box-shadow: var(--shadow);
+        }
+        .service-item:hover { transform: translateY(-4px); }
+        .service-item svg { width: 28px; height: 28px; }
+        .service-item span { font-size: 12px; font-weight: 500; color: var(--text); }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 1000; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--bg-card); border-radius: var(--radius);
+            padding: 28px; width: 100%; max-width: 320px;
+            text-align: center; animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; }
+        .modal-icon svg { width: 32px; height: 32px; }
+        .modal-icon.success { background: var(--success-bg); color: var(--success); }
+        .modal-icon.error { background: #FEE2E2; color: var(--danger); }
+        .modal h2 { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+        .modal p { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5; }
+        .modal-details { background: var(--bg); border-radius: var(--radius-sm); padding: 12px; text-align: left; margin-bottom: 20px; max-height: 200px; overflow-y: auto; }
+        .modal-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+        .modal-row:last-child { border-bottom: none; }
+        .modal-row span:first-child { font-size: 12px; color: var(--text-secondary); }
+        .modal-row span:last-child { font-size: 12px; font-weight: 600; color: var(--text); text-align: right; max-width: 60%; word-break: break-all; }
+        .modal-btn { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
+        
+        /* Settings List */
+        .settings-list { display: flex; flex-direction: column; gap: 12px; }
+        .settings-item {
+            background: var(--bg-card); border-radius: var(--radius-sm); padding: 16px;
+            display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow);
+            cursor: pointer; transition: transform 0.2s;
+        }
+        .settings-item:hover { transform: translateX(4px); }
+        .settings-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .settings-icon svg { width: 20px; height: 20px; }
+        .settings-text h4 { font-size: 14px; font-weight: 600; color: var(--text); }
+        .settings-text p { font-size: 12px; color: var(--text-secondary); }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="status-bar">
+            <span>9:41</span>
+            <div class="status-icons">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="18" height="12" rx="2" ry="2"></rect><line x1="23" y1="13" x2="23" y2="11"></line></svg>
+            </div>
+        </div>
+
+        <div class="screens-container">
+            <!-- LOGIN SCREEN -->
+            <div id="login" class="screen active">
+                <div class="auth-screen">
+                    <div class="auth-logo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+                    </div>
+                    <h1 class="auth-title">David EasyBanking</h1>
+                    <p class="auth-subtitle">Secure & Simple Banking</p>
+                    <div class="auth-card">
+                        <input type="text" class="auth-input" id="login-user" placeholder="Username or Email">
+                        <input type="password" class="auth-input" id="login-pass" placeholder="Password">
+                        <button class="auth-btn" onclick="handleLogin()">Sign In</button>
+                        <div class="auth-switch">
+                            Don't have an account? <span onclick="showScreen('register')">Create One</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REGISTER SCREEN -->
+            <div id="register" class="screen">
+                <div class="auth-screen">
+                    <div class="auth-logo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                    </div>
+                    <h1 class="auth-title">Create Account</h1>
+                    <p class="auth-subtitle">Join David EasyBanking today</p>
+                    <div class="auth-card">
+                        <input type="text" class="auth-input" id="reg-name" placeholder="Full Name">
+                        <input type="text" class="auth-input" id="reg-user" placeholder="Choose Username">
+                        <input type="email" class="auth-input" id="reg-email" placeholder="Email Address">
+                        <input type="password" class="auth-input" id="reg-pass" placeholder="Create Password">
+                        <input type="password" class="auth-input" id="reg-pin" placeholder="4-Digit Transaction PIN" maxlength="4">
+                        <button class="auth-btn" onclick="handleRegister()">Create Account</button>
+                        <div class="auth-switch">
+                            Already have an account? <span onclick="showScreen('login')">Sign In</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DASHBOARD SCREEN -->
+            <div id="dashboard" class="screen">
+                <div class="dash-header">
+                    <div class="header-row">
+                        <div>
+                            <p class="greeting-text" id="greeting">Good Morning</p>
+                            <h1 class="user-name" id="dash-name">User</h1>
+                        </div>
+                        <div class="header-icons">
+                            <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+                                <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                            </button>
+                            <button class="icon-btn" onclick="showScreen('notifications')" aria-label="Notifications">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                                <span class="badge"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="balance-wrap">
+                    <div class="balance-card">
+                        <div class="balance-label">
+                            Available Balance
+                            <button class="toggle-btn" onclick="toggleBalance()" aria-label="Toggle balance">
+                                <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            </button>
+                        </div>
+                        <div class="balance-amount" id="balance-display">₦0.00</div>
+                        <div class="balance-footer">
+                            <div class="acc-info">
+                                <p>Account Number</p>
+                                <h4 id="acc-num">0000 0000 0000</h4>
+                            </div>
+                            <svg width="40" height="24" viewBox="0 0 48 32"><circle cx="16" cy="16" r="14" fill="#EB001B"/><circle cx="32" cy="16" r="14" fill="#F79E1B"/><path d="M24 6c3.5 2.5 6 6.5 6 10s-2.5 7.5-6 10c-3.5-2.5-6-6.5-6-10s2.5-7.5 6-10z" fill="#FF5F00"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <div class="actions-grid">
+                        <button class="action-btn" onclick="showScreen('transfer')">
+                            <div class="action-icon c-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg></div>
+                            <span>Transfer</span>
+                        </button>
+                        <button class="action-btn" onclick="showScreen('airtime')">
+                            <div class="action-icon c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></div>
+                            <span>Airtime</span>
+                        </button>
+                        <button class="action-btn" onclick="showScreen('bills')">
+                            <div class="action-icon c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></div>
+                            <span>Bills</span>
+                        </button>
+                        <button class="action-btn" onclick="showScreen('qbank')">
+                            <div class="action-icon c-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></div>
+                            <span>Quick</span>
+                        </button>
+                        <button class="action-btn" onclick="showScreen('loans')">
+                            <div class="action-icon c-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div>
+                            <span>Loans</span>
+                        </button>
+                        <button class="action-btn" onclick="showScreen('savings')">
+                            <div class="action-icon c-pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"></path><path d="M2 9v1c0 1.1.9 2 2 2h1"></path><path d="M16 11h.01"></path></svg></div>
+                            <span>Savings</span>
+                        </button>
+                        <button class="action-btn" onclick="showScreen('cardless')">
+                            <div class="action-icon c-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></div>
+                            <span>Cardless</span>
+                        </button>
+                        <button class="action-btn" onclick="showScreen('more')">
+                            <div class="action-icon c-gray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></div>
+                            <span>More</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="tx-section">
+                    <div class="section-head">
+                        <h3>Recent Transactions</h3>
+                        <a onclick="showScreen('history')">See all</a>
+                    </div>
+                    <div class="tx-list" id="tx-list"></div>
+                </div>
+
+                <div class="bottom-nav">
+                    <button class="nav-btn active" onclick="switchNav(0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span>Home</span></button>
+                    <button class="nav-btn" onclick="switchNav(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg><span>Cards</span></button>
+                    <button class="nav-center-btn" onclick="showScreen('transfer')" aria-label="Transfer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+                    <button class="nav-btn" onclick="switchNav(2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>Stats</span></button>
+                    <button class="nav-btn" onclick="showScreen('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Profile</span></button>
+                </div>
+            </div>
+
+            <!-- TRANSFER SCREEN -->
+            <div id="transfer" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Send Money</h1>
+                </div>
+                <div class="form-body">
+                    <div class="form-group">
+                        <label class="form-label">Select Bank</label>
+                        <select class="form-input" id="t-bank">
+                            <option value="">Choose bank</option>
+                            <option value="David EasyBank">David EasyBank</option>
+                            <option value="GTBank">GTBank</option>
+                            <option value="Access">Access Bank</option>
+                            <option value="UBA">UBA</option>
+                            <option value="Zenith">Zenith Bank</option>
+                            <option value="Kuda">Kuda</option>
+                            <option value="Opay">Opay</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Account Number</label>
+                        <input type="text" class="form-input" id="t-acc" placeholder="Enter 10-digit account" maxlength="10">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Amount</label>
+                        <div class="amount-wrap">
+                            <span>₦</span>
+                            <input type="number" class="form-input amount-input" id="t-amt" placeholder="0.00">
+                        </div>
+                        <div class="quick-amounts">
+                            <button class="q-amt-btn" onclick="setAmt('t-amt', 1000)">₦1K</button>
+                            <button class="q-amt-btn" onclick="setAmt('t-amt', 5000)">₦5K</button>
+                            <button class="q-amt-btn" onclick="setAmt('t-amt', 10000)">₦10K</button>
+                            <button class="q-amt-btn" onclick="setAmt('t-amt', 20000)">₦20K</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Narration (Optional)</label>
+                        <input type="text" class="form-input" id="t-narr" placeholder="What's this for?">
+                    </div>
+                    <button class="submit-btn" onclick="processTransfer()">Continue</button>
+                </div>
+            </div>
+
+            <!-- AIRTIME SCREEN -->
+            <div id="airtime" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Buy Airtime</h1>
+                </div>
+                <div class="form-body">
+                    <div class="form-group">
+                        <label class="form-label">Network Provider</label>
+                        <select class="form-input" id="a-net">
+                            <option value="MTN">MTN</option>
+                            <option value="GLO">GLO</option>
+                            <option value="Airtel">Airtel</option>
+                            <option value="9Mobile">9Mobile</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" class="form-input" id="a-phone" placeholder="080X XXX XXXX" maxlength="11">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Amount</label>
+                        <div class="amount-wrap">
+                            <span>₦</span>
+                            <input type="number" class="form-input amount-input" id="a-amt" placeholder="0.00">
+                        </div>
+                        <div class="quick-amounts">
+                            <button class="q-amt-btn" onclick="setAmt('a-amt', 100)">₦100</button>
+                            <button class="q-amt-btn" onclick="setAmt('a-amt', 200)">₦200</button>
+                            <button class="q-amt-btn" onclick="setAmt('a-amt', 500)">₦500</button>
+                            <button class="q-amt-btn" onclick="setAmt('a-amt', 1000)">₦1K</button>
+                        </div>
+                    </div>
+                    <button class="submit-btn" onclick="processAirtime()">Buy Airtime</button>
+                </div>
+            </div>
+
+            <!-- BILLS SCREEN -->
+            <div id="bills" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Pay Bills</h1>
+                </div>
+                <div class="form-body">
+                    <p class="form-label" style="margin-bottom: 12px;">Select Category</p>
+                    <div class="service-grid">
+                        <button class="service-item" onclick="selectBill('electricity')">
+                            <div class="action-icon c-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></div>
+                            <span>Electricity</span>
+                        </button>
+                        <button class="service-item" onclick="selectBill('cable')">
+                            <div class="action-icon c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg></div>
+                            <span>Cable TV</span>
+                        </button>
+                        <button class="service-item" onclick="selectBill('internet')">
+                            <div class="action-icon c-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg></div>
+                            <span>Internet</span>
+                        </button>
+                        <button class="service-item" onclick="selectBill('betting')">
+                            <div class="action-icon c-pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg></div>
+                            <span>Betting</span>
+                        </button>
+                        <button class="service-item" onclick="selectBill('tax')">
+                            <div class="action-icon c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></div>
+                            <span>Tax/Levies</span>
+                        </button>
+                        <button class="service-item" onclick="selectBill('visa')">
+                            <div class="action-icon c-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></div>
+                            <span>Visa Fees</span>
+                        </button>
+                    </div>
+
+                    <div id="bill-form" class="hidden">
+                        <div class="form-group">
+                            <label class="form-label">Service Provider</label>
+                            <select class="form-input" id="b-provider"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" id="b-label-id">Customer ID / Smart Card</label>
+                            <input type="text" class="form-input" id="b-id" placeholder="Enter ID">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Amount</label>
+                            <div class="amount-wrap">
+                                <span>₦</span>
+                                <input type="number" class="form-input amount-input" id="b-amt" placeholder="0.00">
+                            </div>
+                        </div>
+                        <button class="submit-btn" onclick="processBill()">Pay Bill</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUICK BANKING SCREEN -->
+            <div id="qbank" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Quick Banking</h1>
+                </div>
+                <div class="form-body">
+                    <p style="text-align: center; color: var(--text-secondary); margin-bottom: 24px;">Perform transactions without full login</p>
+                    <div class="service-grid" style="grid-template-columns: repeat(2, 1fr);">
+                        <button class="service-item" onclick="quickAction('balance')">
+                            <div class="action-icon c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div>
+                            <span>Check Balance</span>
+                        </button>
+                        <button class="service-item" onclick="showScreen('cardless')">
+                            <div class="action-icon c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></div>
+                            <span>Cardless Withdraw</span>
+                        </button>
+                        <button class="service-item" onclick="showScreen('history')">
+                            <div class="action-icon c-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></div>
+                            <span>Mini Statement</span>
+                        </button>
+                        <button class="service-item" onclick="showScreen('settings')">
+                            <div class="action-icon c-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+                            <span>Change PIN</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOANS SCREEN -->
+            <div id="loans" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Loans & Credit</h1>
+                </div>
+                <div class="form-body">
+                    <div class="balance-card" style="background: linear-gradient(145deg, #7C3AED 0%, #6D28D9 100%); margin-bottom: 20px;">
+                        <div class="balance-label"><h3 style="font-size: 14px; opacity: 0.8; margin-bottom: 4px; color: white;">Credit Limit Available</h3></div>
+                        <div class="balance-amount" style="font-size: 24px;">₦500,000.00</div>
+                        <p style="font-size: 12px; opacity: 0.7; margin-top: 8px; color: white;">Based on your account activity.</p>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">How much do you need?</label>
+                        <div class="amount-wrap">
+                            <span>₦</span>
+                            <input type="number" class="form-input amount-input" id="l-amt" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Loan Tenure</label>
+                        <select class="form-input" id="l-tenure">
+                            <option value="30">30 Days (5% interest)</option>
+                            <option value="60">60 Days (8% interest)</option>
+                            <option value="90">90 Days (12% interest)</option>
+                        </select>
+                    </div>
+                    <button class="submit-btn" onclick="applyLoan()">Apply for Loan</button>
+                </div>
+            </div>
+
+            <!-- SAVINGS SCREEN -->
+            <div id="savings" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Savings Goals</h1>
+                </div>
+                <div class="form-body">
+                    <div id="savings-goals">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div class="form-group" style="margin-top: 24px;">
+                        <label class="form-label">Create New Goal</label>
+                        <input type="text" class="form-input" id="s-name" placeholder="Goal Name (e.g. Rent)" style="margin-bottom: 10px;">
+                        <div class="amount-wrap">
+                            <span>₦</span>
+                            <input type="number" class="form-input amount-input" id="s-amt" placeholder="Target Amount">
+                        </div>
+                    </div>
+                    <button class="submit-btn" style="position: relative;" onclick="createGoal()">Create Goal</button>
+                </div>
+            </div>
+
+            <!-- CARDLESS SCREEN -->
+            <div id="cardless" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Cardless Withdrawal</h1>
+                </div>
+                <div class="form-body" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <p style="text-align: center; color: var(--text-secondary); margin-bottom: 24px;">Generate a code to withdraw cash from any ATM.</p>
+                    <div style="width: 100%; max-width: 300px;">
+                        <div class="form-group">
+                            <label class="form-label">Amount</label>
+                            <div class="amount-wrap">
+                                <span>₦</span>
+                                <input type="number" class="form-input amount-input" id="c-amt" placeholder="0.00">
+                            </div>
+                        </div>
+                        <button class="submit-btn" style="position: relative;" onclick="generatePaycode()">Generate Paycode</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROFILE SCREEN -->
+            <div id="profile" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Profile</h1>
+                </div>
+                <div class="form-body">
+                    <div style="text-align: center; margin-bottom: 24px;">
+                        <div class="action-icon c-red" style="width: 80px; height: 80px; margin: 0 auto 12px; border-radius: 50%; font-size: 32px; font-weight: 700; color: var(--primary);" id="profile-avatar">DE</div>
+                        <h2 style="color: var(--text);" id="profile-name">User Name</h2>
+                        <p style="color: var(--text-secondary); font-size: 13px;" id="profile-email">user@email.com</p>
+                    </div>
+
+                    <div class="settings-list">
+                        <div class="settings-item" onclick="showScreen('settings')">
+                            <div class="settings-icon c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></div>
+                            <div class="settings-text"><h4>Settings</h4><p>App preferences, security</p></div>
+                        </div>
+                        <div class="settings-item" onclick="showScreen('history')">
+                            <div class="settings-icon c-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></div>
+                            <div class="settings-text"><h4>Transaction History</h4><p>View & Download Statements</p></div>
+                        </div>
+                        <div class="settings-item" onclick="showScreen('newaccount')">
+                            <div class="settings-icon c-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg></div>
+                            <div class="settings-text"><h4>Open New Account</h4><p>Business or Personal</p></div>
+                        </div>
+                    </div>
+
+                    <button class="submit-btn" style="position: relative; margin-top: 24px; background: var(--border); color: var(--text); box-shadow: none;" onclick="logout()">Sign Out</button>
+                </div>
+            </div>
+
+            <!-- SETTINGS SCREEN -->
+            <div id="settings" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Settings</h1>
+                </div>
+                <div class="form-body">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" id="set-name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-input" id="set-email">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">New Transaction PIN</label>
+                        <input type="password" class="form-input" id="set-pin" maxlength="4" placeholder="Enter new 4-digit PIN">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Dark Mode</label>
+                        <button class="q-amt-btn" style="width: 100%; text-align: left;" onclick="toggleTheme()" id="theme-toggle-btn">Toggle Theme</button>
+                    </div>
+                    <button class="submit-btn" onclick="saveSettings()">Save Changes</button>
+                </div>
+            </div>
+
+            <!-- NEW ACCOUNT SCREEN -->
+            <div id="newaccount" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Open New Account</h1>
+                </div>
+                <div class="form-body">
+                    <p style="text-align: center; color: var(--text-secondary); margin-bottom: 24px;">Select account type to open</p>
+                    <div class="service-grid" style="grid-template-columns: 1fr;">
+                        <button class="service-item" onclick="openNewAccount('Personal')" style="flex-direction: row; justify-content: flex-start; padding: 20px;">
+                            <div class="action-icon c-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>
+                            <div style="text-align: left; margin-left: 12px;"><span style="font-size: 14px; font-weight: 700; display: block;">Personal Account</span><span style="font-size: 11px; color: var(--text-secondary);">For individual daily transactions</span></div>
+                        </button>
+                        <button class="service-item" onclick="openNewAccount('Business')" style="flex-direction: row; justify-content: flex-start; padding: 20px;">
+                            <div class="action-icon c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg></div>
+                            <div style="text-align: left; margin-left: 12px;"><span style="font-size: 14px; font-weight: 700; display: block;">Business Account</span><span style="font-size: 11px; color: var(--text-secondary);">GAPS Lite for your business needs</span></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HISTORY SCREEN -->
+            <div id="history" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Transaction History</h1>
+                </div>
+                <div class="form-body" style="padding-bottom: 40px;">
+                    <button class="submit-btn" style="position: relative; margin-bottom: 20px;" onclick="downloadStatement()">Download Statement</button>
+                    <div id="full-history" style="display: flex; flex-direction: column; gap: 10px;">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- NOTIFICATIONS SCREEN -->
+            <div id="notifications" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>Notifications</h1>
+                </div>
+                <div class="form-body" id="notif-list">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- MORE SCREEN -->
+            <div id="more" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+                    <h1>More Services</h1>
+                </div>
+                <div class="form-body">
+                    <div class="service-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <button class="service-item" onclick="blockCard()">
+                            <div class="action-icon c-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+                            <span>Block Card</span>
+                        </button>
+                        <button class="service-item" onclick="showModal('Help & Support', 'Contact us at support@davidbank.com or call 0700-DAVID-BANK.', [])">
+                            <div class="action-icon c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></div>
+                            <span>Help</span>
+                        </button>
+                        <button class="service-item" onclick="showScreen('settings')">
+                            <div class="action-icon c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></div>
+                            <span>Settings</span>
+                        </button>
+                        <button class="service-item" onclick="showModal('Locate Us', 'Visit our nearest branch at 15 Banking Avenue, Lagos. Open Mon-Fri 8am-4pm.', [])">
+                            <div class="action-icon c-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></div>
+                            <span>Locate Us</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PIN ENTRY SCREEN -->
+            <div id="pin" class="screen">
+                <div class="form-header">
+                    <button class="back-btn" onclick="closePin()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                    <h1 id="pin-title">Enter PIN</h1>
+                </div>
+                <div class="form-body" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <p style="color: var(--text-secondary); margin-bottom: 32px; text-align: center;">Enter your 4-digit transaction PIN</p>
+                    <div style="display: flex; gap: 16px; margin-bottom: 40px;" id="pin-dots">
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background: var(--border); transition: all 0.2s;"></div>
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background: var(--border); transition: all 0.2s;"></div>
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background: var(--border); transition: all 0.2s;"></div>
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background: var(--border); transition: all 0.2s;"></div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; max-width: 260px;">
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(1)">1</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(2)">2</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(3)">3</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(4)">4</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(5)">5</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(6)">6</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(7)">7</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(8)">8</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(9)">9</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: transparent; box-shadow: none;" onclick="clearPin()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path><line x1="18" y1="9" x2="12" y2="15"></line><line x1="12" y1="9" x2="18" y2="15"></line></svg></button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; font-size: 24px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: var(--bg-card); box-shadow: var(--shadow);" onclick="enterPin(0)">0</button>
+                        <button class="q-amt-btn" style="width: 72px; height: 72px; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: transparent; box-shadow: none;" onclick="erasePin()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L15 8"></path><path d="M15 14L9 8"></path></svg></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUCCESS MODAL -->
+            <div class="modal-overlay" id="modal">
+                <div class="modal">
+                    <div class="modal-icon success" id="modal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+                    <h2 id="modal-title">Success</h2>
+                    <p id="modal-msg">Transaction completed successfully.</p>
+                    <div class="modal-details" id="modal-details"></div>
+                    <button class="modal-btn" onclick="closeModal()">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATABASE SIMULATION (LocalStorage) =====
+        const DB = {
+            get: (key) => JSON.parse(localStorage.getItem(key)),
+            set: (key, val) => localStorage.setItem(key, JSON.stringify(val))
+        };
+
+        // ===== APP STATE =====
+        let state = DB.get('appState') || {
+            isLoggedIn: false,
+            balance: 0,
+            accNum: '',
+            hideBalance: false,
+            darkMode: false,
+            tx: [],
+            savings: [],
+            notifs: [],
+            users: [] // Stores all registered users
+        };
+
+        let currentUser = DB.get('currentUser') || null; // Holds current session
+        let tempPin = '';
+        let pendingTx = null;
+        let history = ['login'];
+
+        // ===== INIT =====
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            initTheme();
+        });
+
+        function checkAuth() {
+            if (currentUser && state.isLoggedIn) {
+                showScreen('dashboard', true);
+                updateDashboard();
+            } else {
+                showScreen('login', true);
+            }
+        }
+
+        function initTheme() {
+            if (state.darkMode) {
+                document.getElementById('app').setAttribute('data-theme', 'dark');
+                document.getElementById('theme-icon').innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+            }
+        }
+
+        // ===== NAVIGATION =====
+        function showScreen(id, init = false) {
+            const current = document.querySelector('.screen.active');
+            const next = document.getElementById(id);
+            if (current) current.classList.remove('active');
+            if (next) {
+                next.classList.add('active');
+                next.classList.remove('back');
+            }
+            if (!init) history.push(id);
+        }
+
+        function goBack() {
+            if (history.length > 1) {
+                history.pop();
+                const prev = history[history.length - 1];
+                const current = document.querySelector('.screen.active');
+                const next = document.getElementById(prev);
+                if (current) current.classList.remove('active');
+                if (next) {
+                    next.classList.add('active', 'back');
+                }
+            }
+        }
+
+        function switchNav(idx) {
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        }
+
+        // ===== AUTH =====
+        function handleRegister() {
+            const name = document.getElementById('reg-name').value;
+            const user = document.getElementById('reg-user').value;
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-pass').value;
+            const pin = document.getElementById('reg-pin').value;
+
+            if (!name || !user || !email || !pass || !pin) return alert('Please fill all fields');
+            if (pin.length !== 4) return alert('PIN must be 4 digits');
+
+            // Check if user exists
+            if (state.users.find(u => u.username === user)) return alert('Username already exists');
+
+            const newUser = {
+                id: Date.now(),
+                name: name,
+                username: user,
+                email: email,
+                password: pass,
+                pin: pin,
+                balance: 1000.00, // Sign up bonus
+                accNum: generateAccNum(),
+                tx: [{
+                    id: Date.now(),
+                    type: 'in',
+                    name: 'Sign Up Bonus',
+                    amt: 1000.00,
+                    date: new Date().toLocaleString()
+                }],
+                savings: [],
+                notifs: [{ title: 'Welcome!', body: 'Thanks for joining David EasyBanking.' }]
+            };
+
+            state.users.push(newUser);
+            DB.set('appState', state);
+            alert('Account Created! Please login.');
+            showScreen('login');
+        }
+
+        function handleLogin() {
+            const userVal = document.getElementById('login-user').value;
+            const passVal = document.getElementById('login-pass').value;
+
+            const user = state.users.find(u => u.username === userVal && u.password === passVal);
+
+            if (user) {
+                currentUser = user;
+                state.isLoggedIn = true;
+                DB.set('currentUser', currentUser);
+                DB.set('appState', state);
+                
+                updateDashboard();
+                showScreen('dashboard');
+            } else {
+                alert('Invalid username or password');
+            }
+        }
+
+        function logout() {
+            state.isLoggedIn = false;
+            currentUser = null;
+            history = ['login'];
+            DB.set('currentUser', null);
+            DB.set('appState', state);
+            showScreen('login', true);
+        }
+
+        function generateAccNum() {
+            return '04' + Math.floor(Math.random() * 1000000000).toString().padStart(8, '0');
+        }
+
+        // ===== DASHBOARD =====
+        function updateDashboard() {
+            if (!currentUser) return;
+            document.getElementById('dash-name').textContent = currentUser.name.split(' ')[0];
+            document.getElementById('balance-display').textContent = state.hideBalance ? '₦****' : fmtMoney(currentUser.balance);
+            document.getElementById('acc-num').textContent = currentUser.accNum.replace(/(\d{4})/g, '$1 ').trim();
+            
+            // Settings preload
+            document.getElementById('set-name').value = currentUser.name;
+            document.getElementById('set-email').value = currentUser.email;
+
+            // Profile
+            document.getElementById('profile-name').textContent = currentUser.name;
+            document.getElementById('profile-email').textContent = currentUser.email;
+            document.getElementById('profile-avatar').textContent = currentUser.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+
+            updateGreeting();
+            renderTx();
+            renderSavings();
+            renderNotifs();
+        }
+
+        function updateGreeting() {
+            const h = new Date().getHours();
+            let g = 'Good Morning';
+            if (h >= 12 && h < 17) g = 'Good Afternoon';
+            else if (h >= 17) g = 'Good Evening';
+            const el = document.getElementById('greeting');
+            if (el) el.textContent = g;
+        }
+
+        function toggleBalance() {
+            state.hideBalance = !state.hideBalance;
+            updateDashboard();
+            saveState();
+            const eye = document.getElementById('eye-icon');
+            if (state.hideBalance) {
+                eye.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+            } else {
+                eye.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+            }
+        }
+
+        function renderTx(listId = 'tx-list', limit = 10) {
+            const list = document.getElementById(listId);
+            if (!list || !currentUser) return;
+            list.innerHTML = '';
+            
+            if(currentUser.tx.length === 0) {
+                list.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-secondary);">No transactions yet</div>';
+                return;
+            }
+
+            currentUser.tx.slice(0, limit).forEach(t => {
+                const isOut = t.type === 'out';
+                const div = document.createElement('div');
+                div.className = 'tx-item fade-in';
+                div.innerHTML = `
+                    <div class="tx-icon ${isOut ? 'out' : 'in'}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            ${isOut ? '<polyline points="7 13 12 18 17 13"></polyline><line x1="12" y1="18" x2="12" y2="6"></line>' : '<polyline points="17 11 12 6 7 11"></polyline><line x1="12" y1="6" x2="12" y2="18"></line>'}
+                        </svg>
+                    </div>
+                    <div class="tx-info">
+                        <h4>${t.name}</h4>
+                        <p>${t.date}</p>
+                    </div>
+                    <div class="tx-amount ${t.type}">${isOut ? '-' : '+'}${fmtMoney(t.amt)}</div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function renderSavings() {
+            const cont = document.getElementById('savings-goals');
+            if(!cont || !currentUser) return;
+            cont.innerHTML = '';
+            if(currentUser.savings.length === 0) {
+                cont.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No savings goals yet.</p>';
+                return;
+            }
+            currentUser.savings.forEach(g => {
+                const pct = Math.min(100, (g.saved / g.target) * 100);
+                cont.innerHTML += `
+                    <div class="tx-item" style="flex-direction: column; align-items: flex-start;">
+                        <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 8px;">
+                            <h4 style="color: var(--text);">${g.name}</h4>
+                            <span style="color: var(--text-secondary); font-size: 12px;">${pct.toFixed(0)}%</span>
+                        </div>
+                        <div style="width: 100%; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;">
+                            <div style="width: ${pct}%; height: 100%; background: var(--primary); border-radius: 4px;"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; width: 100%; margin-top: 8px;">
+                            <span style="font-size: 12px; color: var(--text-secondary);">Saved: ${fmtMoney(g.saved)}</span>
+                            <span style="font-size: 12px; color: var(--text-secondary);">Target: ${fmtMoney(g.target)}</span>
+                        </div>
+                        <button class="q-amt-btn" style="margin-top: 8px; font-size: 11px;" onclick="addToGoal('${g.id}')">Add Funds</button>
+                    </div>
+                `;
+            });
+        }
+
+        function renderNotifs() {
+            const cont = document.getElementById('notif-list');
+            if(!cont || !currentUser) return;
+            cont.innerHTML = '';
+            if(currentUser.notifs.length === 0) {
+                cont.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-secondary);">No notifications</div>';
+                return;
+            }
+            currentUser.notifs.forEach(n => {
+                cont.innerHTML += `
+                    <div class="tx-item" style="flex-direction: column; align-items: flex-start;">
+                        <h4 style="color: var(--text); margin-bottom: 4px;">${n.title}</h4>
+                        <p style="color: var(--text-secondary); font-size: 13px;">${n.body}</p>
+                    </div>
+                `;
+            });
+        }
+
+        // ===== TRANSACTIONS =====
+        function processTransfer() {
+            const bank = document.getElementById('t-bank').value;
+            const acc = document.getElementById('t-acc').value;
+            const amt = parseFloat(document.getElementById('t-amt').value) || 0;
+            const narr = document.getElementById('t-narr').value || 'Transfer';
+
+            if (!bank || !acc || acc.length !== 10) return alert('Enter valid bank and 10-digit account');
+            if (amt <= 0) return alert('Enter valid amount');
+            if (amt > currentUser.balance) return alert('Insufficient funds');
+
+            pendingTx = { type: 'transfer', bank, acc, amt, narr };
+            showPin('Confirm Transfer');
+        }
+
+        function processAirtime() {
+            const net = document.getElementById('a-net').value;
+            const phone = document.getElementById('a-phone').value;
+            const amt = parseFloat(document.getElementById('a-amt').value) || 0;
+
+            if (!phone || phone.length < 11) return alert('Enter valid phone number');
+            if (amt <= 0) return alert('Enter valid amount');
+            if (amt > currentUser.balance) return alert('Insufficient funds');
+
+            pendingTx = { type: 'airtime', net, phone, amt };
+            showPin('Confirm Airtime');
+        }
+
+        function selectBill(type) {
+            const form = document.getElementById('bill-form');
+            const provider = document.getElementById('b-provider');
+            const label = document.getElementById('b-label-id');
+
+            form.classList.remove('hidden');
+            const providers = {
+                electricity: ['IKEDC', 'EKEDC', 'AEDC', 'PHEDC'],
+                cable: ['DSTV', 'GOTV', 'StarTimes'],
+                internet: ['MTN Data', 'Airtel Data', 'Smile'],
+                tax: ['LIRS', 'FIRS'],
+                betting: ['Bet9ja', 'SportyBet'],
+                visa: ['Visa Fee Payment']
+            };
+
+            provider.innerHTML = (providers[type] || []).map(p => `<option value="${p}">${p}</option>`).join('');
+            label.textContent = type === 'cable' ? 'Smart Card Number' : 'Customer ID';
+        }
+
+        function processBill() {
+            const provider = document.getElementById('b-provider').value;
+            const custId = document.getElementById('b-id').value;
+            const amt = parseFloat(document.getElementById('b-amt').value) || 0;
+
+            if (!custId) return alert('Enter customer ID');
+            if (amt <= 0) return alert('Enter valid amount');
+            if (amt > currentUser.balance) return alert('Insufficient funds');
+
+            pendingTx = { type: 'bill', provider, custId, amt };
+            showPin('Confirm Payment');
+        }
+
+        function generatePaycode() {
+            const amt = parseFloat(document.getElementById('c-amt').value) || 0;
+            if (amt <= 0) return alert('Enter valid amount');
+            if (amt > currentUser.balance) return alert('Insufficient funds');
+
+            pendingTx = { type: 'cardless', amt };
+            showPin('Generate Paycode');
+        }
+
+        function applyLoan() {
+            const amt = parseFloat(document.getElementById('l-amt').value) || 0;
+            if (amt <= 0) return alert('Enter valid amount');
+            if (amt > 500000) return alert('Amount exceeds limit');
+
+            pendingTx = { type: 'loan', amt };
+            showPin('Confirm Loan');
+        }
+
+        function createGoal() {
+            const name = document.getElementById('s-name').value;
+            const amt = parseFloat(document.getElementById('s-amt').value) || 0;
+            if(!name || amt <= 0) return alert('Enter goal name and target amount');
+            
+            currentUser.savings.push({ id: Date.now().toString(), name: name, target: amt, saved: 0 });
+            saveState();
+            updateDashboard();
+            showModal('Goal Created', `Savings goal "${name}" created successfully.`, []);
+        }
+
+        function addToGoal(id) {
+            const amt = parseFloat(prompt('Enter amount to save:'));
+            if(!amt || amt <= 0 || amt > currentUser.balance) return alert('Invalid amount or insufficient funds');
+            
+            const goal = currentUser.savings.find(g => g.id === id);
+            if(goal) {
+                goal.saved += amt;
+                currentUser.balance -= amt;
+                currentUser.tx.unshift({ id: Date.now(), type: 'out', name: `Savings: ${goal.name}`, amt: amt, date: new Date().toLocaleString() });
+                saveState();
+                updateDashboard();
+                showModal('Saved!', `₦${amt.toLocaleString()} added to ${goal.name}.`, []);
+            }
+        }
+
+        function openNewAccount(type) {
+            showModal('Account Opened', `Your request for a new ${type} account has been received. You will be contacted shortly.`, []);
+        }
+
+        function blockCard() {
+            showModal('Card Blocked', 'Your debit card has been temporarily blocked. Visit settings to unblock or call support.', []);
+        }
+
+        function quickAction(type) {
+            if (type === 'balance') {
+                showModal('Balance Inquiry', `Your available balance is ${fmtMoney(currentUser.balance)}`, []);
+            }
+        }
+
+        function downloadStatement() {
+            let text = `David EasyBanking Statement\nAccount: ${currentUser.accNum}\nName: ${currentUser.name}\nDate: ${new Date().toLocaleDateString()}\n\n`;
+            currentUser.tx.forEach(t => {
+                text += `${t.date} | ${t.name} | ${t.type === 'out' ? '-' : '+'}₦${t.amt.toLocaleString()}\n`;
+            });
+            text += `\nBalance: ₦${currentUser.balance.toLocaleString()}`;
+            
+            const blob = new Blob([text], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'statement.txt';
+            a.click();
+            showModal('Download Started', 'Your statement is downloading.', []);
+        }
+
+        // ===== PIN =====
+        function showPin(title) {
+            tempPin = '';
+            updatePinDots();
+            document.getElementById('pin-title').textContent = title;
+            showScreen('pin');
+        }
+
+        function closePin() {
+            tempPin = '';
+            goBack();
+        }
+
+        function enterPin(d) {
+            if (tempPin.length < 4) {
+                tempPin += d;
+                updatePinDots();
+                if (tempPin.length === 4) setTimeout(verifyPin, 300);
+            }
+        }
+
+        function erasePin() { if (tempPin.length > 0) { tempPin = tempPin.slice(0, -1); updatePinDots(); } }
+        function clearPin() { tempPin = ''; updatePinDots(); }
+
+        function updatePinDots() {
+            const dots = document.querySelectorAll('#pin-dots > div');
+            dots.forEach((d, i) => d.style.background = i < tempPin.length ? 'var(--primary)' : 'var(--border)');
+        }
+
+        function verifyPin() {
+            if (tempPin === currentUser.pin) {
+                completeTx();
+            } else {
+                alert('Incorrect PIN');
+                tempPin = '';
+                updatePinDots();
+            }
+        }
+
+        function completeTx() {
+            if (!pendingTx) return;
+
+            if (pendingTx.type !== 'loan') {
+                currentUser.balance -= pendingTx.amt;
+            } else {
+                currentUser.balance += pendingTx.amt;
+            }
+
+            const now = new Date();
+            const newTx = {
+                id: Date.now(),
+                type: pendingTx.type === 'loan' ? 'in' : 'out',
+                name: getTxName(pendingTx),
+                amt: pendingTx.amt,
+                date: now.toLocaleString()
+            };
+
+            currentUser.tx.unshift(newTx);
+            
+            // Add notification
+            currentUser.notifs.unshift({ title: 'Transaction Successful', body: `${newTx.name} of ₦${pendingTx.amt.toLocaleString()} completed.` });
+
+            saveState();
+            
+            let details = [
+                { label: 'Amount', value: fmtMoney(pendingTx.amt) },
+                { label: 'Date', value: now.toLocaleDateString() },
+                { label: 'Reference', value: 'TXN' + Date.now() }
+            ];
+
+            if (pendingTx.type === 'transfer') {
+                details.push({ label: 'Bank', value: pendingTx.bank });
+                details.push({ label: 'Account', value: pendingTx.acc });
+            } else if (pendingTx.type === 'airtime') {
+                details.push({ label: 'Network', value: pendingTx.net });
+                details.push({ label: 'Phone', value: pendingTx.phone });
+            } else if (pendingTx.type === 'cardless') {
+                const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+                details.push({ label: 'Paycode', value: code });
+                details.push({ label: 'Expires', value: '24 hours' });
+            }
+
+            showModal('Transaction Successful', getSuccessMsg(pendingTx), details);
+            pendingTx = null;
+        }
+
+        function getTxName(tx) {
+            switch(tx.type) {
+                case 'transfer': return `Transfer to ${tx.bank}`;
+                case 'airtime': return `${tx.net} Airtime`;
+                case 'bill': return `${tx.provider} Payment`;
+                case 'cardless': return 'Cardless Withdrawal';
+                case 'loan': return 'Loan Credit';
+                default: return 'Transaction';
+            }
+        }
+
+        function getSuccessMsg(tx) {
+            switch(tx.type) {
+                case 'transfer': return `Transfer of ${fmtMoney(tx.amt)} to ${tx.bank} (${tx.acc}) completed.`;
+                case 'airtime': return `${tx.net} airtime of ${fmtMoney(tx.amt)} sent to ${tx.phone}.`;
+                case 'bill': return `${tx.provider} payment of ${fmtMoney(tx.amt)} successful.`;
+                case 'cardless': return `Paycode generated for ${fmtMoney(tx.amt)}. Visit any ATM to withdraw.`;
+                case 'loan': return `Loan of ${fmtMoney(tx.amt)} credited to your account.`;
+                default: return 'Transaction completed.';
+            }
+        }
+
+        // ===== SETTINGS =====
+        function saveSettings() {
+            const name = document.getElementById('set-name').value;
+            const email = document.getElementById('set-email').value;
+            const pin = document.getElementById('set-pin').value;
+
+            if(name) currentUser.name = name;
+            if(email) currentUser.email = email;
+            if(pin && pin.length === 4) currentUser.pin = pin;
+
+            saveState();
+            updateDashboard();
+            showModal('Saved', 'Profile settings updated successfully.', []);
+        }
+
+        function toggleTheme() {
+            state.darkMode = !state.darkMode;
+            document.getElementById('app').setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
+            const icon = document.getElementById('theme-icon');
+            if(icon) icon.innerHTML = state.darkMode ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>' : '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            saveState();
+        }
+
+        // ===== UTILITIES =====
+        function showModal(title, msg, details) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-msg').textContent = msg;
+            const det = document.getElementById('modal-details');
+            det.innerHTML = details.map(d => `<div class="modal-row"><span>${d.label}</span><span>${d.value}</span></div>`).join('');
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            history = ['dashboard'];
+            showScreen('dashboard');
+            updateDashboard();
+        }
+
+        function setAmt(id, val) { document.getElementById(id).value = val; }
+
+        function fmtMoney(n) { return '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+        function saveState() {
+            // Update user in main state
+            const userIndex = state.users.findIndex(u => u.id === currentUser.id);
+            if (userIndex > -1) state.users[userIndex] = currentUser;
+            
+            DB.set('currentUser', currentUser);
+            DB.set('appState', state);
+        }
+
+        // Keyboard support for PIN
+        document.addEventListener('keydown', e => {
+            const pinScreen = document.getElementById('pin');
+            if (!pinScreen.classList.contains('active')) return;
+            if (e.key >= '0' && e.key <= '9') enterPin(parseInt(e.key));
+            else if (e.key === 'Backspace') erasePin();
+            else if (e.key === 'Escape') closePin();
+        });
+    </script>
+</body>
+</html>
